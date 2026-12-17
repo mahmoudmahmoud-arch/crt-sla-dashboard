@@ -1,9 +1,8 @@
 name: Refresh dashboard
 
 on:
-  # Daily schedule switched off 2026-12-17 (dashboard taken offline). To restore, add back:
-  # schedule:
-  #   - cron: "30 4 * * *" # 08:30 Dubai, after the warehouse's ~07:00 load
+  schedule:
+    - cron: "30 4 * * *" # 08:30 Dubai, after the warehouse's ~07:00 load
   workflow_dispatch:
 
 permissions:
@@ -46,8 +45,6 @@ jobs:
           else
             echo "::notice::No GCP_SA_KEY and no data branch yet; publishing the page without data."
           fi
-      # While a file named OFFLINE exists in the repo, publish only the "offline" placeholder page.
-      - run: if [ -f OFFLINE ]; then rm -rf site && cp -r offline site; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
