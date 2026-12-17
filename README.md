@@ -22,9 +22,19 @@ A daily-refreshed dashboard of the Customer Relations Team's SLA: the share of e
 
 The page shows ticket ids, agent names and contact reasons. On a personal GitHub account, a Pages site is public to anyone with the link, even when the repository is private. Access-controlled Pages exist only for organizations on GitHub Enterprise Cloud. To take it down: set `DEPLOY_PAGES` to `false` and unpublish under Settings → Pages.
 
+## Without a service-account key (manual snapshot)
+
+Until a key exists, the page shows the latest snapshot from the `data` branch:
+
+1. In the BigQuery console (project `justlife-apps`), run `sql/console_query.sql`.
+2. Save results → CSV (local file).
+3. `python scripts/csv_to_json.py results.csv --out tickets.json`, commit `tickets.json` alone to the `data` branch (replace, don't append history), then run the workflow.
+
+Note: with a public repository, the snapshot on the `data` branch is readable by anyone, just like the page itself.
+
 ## Changing things
 
-- Holidays, weekend days, CRT groups, months of history: `config.json`. Weekend days use BigQuery's numbering: 1 = Sunday, 7 = Saturday.
+- Holidays, weekend days, CRT groups, months of history: `config.json` (then run `python scripts/make_console_sql.py`). Weekend days use BigQuery's numbering: 1 = Sunday, 7 = Saturday.
 - SLA logic: `sql/tickets.sql` (business-hour clock) and `site/index.html` (buckets: CRT 12h / 24h / 24–48h / over 48h; social media 3h / 6h / 12h / 12–24h / over 24h).
 
 ## Run locally

@@ -1,5 +1,5 @@
--- CRT SLA dashboard: one row per CRT / social media ticket or chat created between @d0 and @d1.
--- h = business hours from creation to resolution (or to now, if open), skipping @wk weekdays and @hol holidays.
+-- CRT SLA dashboard: one row per CRT / social media ticket or chat created in the date range (d0..d1 below).
+-- h = business hours from creation to resolution (or to now, if open), skipping weekend days (wk) and holidays (hol).
 WITH p AS (
   SELECT @d0 AS d0, @d1 AS d1, @hol AS hol, @wk AS wk,
          CURRENT_DATETIME('Asia/Dubai') AS now
