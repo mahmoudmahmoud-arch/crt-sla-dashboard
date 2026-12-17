@@ -17,23 +17,41 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - id: check
+        env:
+          KEY: ${{ secrets.GCP_SA_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::notice::GCP_SA_KEY secret is not set yet, so there is nothing to refresh. See README."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install google-cloud-bigquery==3.*
-      - uses: google-github-actions/auth@v2
+      - if: steps.check.outputs.ready == 'true'
+        run: pip install google-cloud-bigquery==3.*
+      - if: steps.check.outputs.ready == 'true'
+        uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
-      - run: python scripts/refresh.py
-      - uses: actions/upload-pages-artifact@v3
+      - if: steps.check.outputs.ready == 'true'
+        run: python scripts/refresh.py
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
   deploy:
     # Nothing is published until the repository variable DEPLOY_PAGES is set to "true".
-    if: vars.DEPLOY_PAGES == 'true'
+    if: vars.DEPLOY_PAGES == 'true' && needs.build.outputs.ready == 'true'
     needs: build
     runs-on: ubuntu-latest
     environment:
