@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>CRT SLA dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#eef3f0);--mut:light-dark(#5b6168,#9aa7a0);
+--band:light-dark(#00a862,#0c4a2e);--bandink:light-dark(#03140b,#eafaf2);--mist:light-dark(#eafaf2,#0e2219);
+--line:light-dark(#e3e7e5,#21342b);--card:light-dark(#ffffff,#0b1a13);
+--m1:light-dark(#1757ac,#519ced);--m2:light-dark(#6aabf1,#2370cd);--m3:light-dark(#9dc8f7,#1757ac);--m4:light-dark(#cce3fd,#0f4a96);
+--b1:light-dark(#f19b93,#a43a3a);--b2:light-dark(#c62828,#eb6263);--op:light-dark(#b9bfc4,#4b5852);--od:light-dark(#5e6469,#8d9a94);
+--good:light-dark(#d7f5e5,#123f29);--warn:light-dark(#fff1c7,#4a3b0c);--bad:light-dark(#ffdcd8,#4d1717)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+h1{font-size:clamp(30px,4.4vw,50px);line-height:1.05;margin:6px 0 18px;font-weight:700;max-width:22ch}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0 0 4px;font-weight:700}
+p{margin:0}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:var(--bandink)}
+.kick{font-size:15px;opacity:.85;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;background:currentColor;display:inline-block}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-top:2px solid currentColor;margin-top:8px}
+.kpi{padding:14px 16px 6px 0}
+.kpi .num{font-size:clamp(30px,4vw,46px);font-weight:700;line-height:1}
+.kpi .lab{font-size:14px;opacity:.85;margin-top:6px}
+.kpi .chg{font-size:13px;opacity:.85}
+.bar{display:flex;gap:2px;height:100%;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%}
+.mix{height:46px;margin:22px 0 8px}
+.mixlab{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.mixlab span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none}
+.filters{z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px}
+.frow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;color:var(--ink);font:inherit;font-size:15px;padding:0 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+select,button.btn{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px}
+button.btn{cursor:pointer}
+button.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--band);outline-offset:2px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--mist);border-radius:999px;padding:0 6px 0 12px;min-height:36px;font-size:14px}
+.chip button{border:0;background:none;color:inherit;font-size:18px;cursor:pointer;min-width:32px;min-height:32px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.sub{color:var(--mut);font-size:15px;margin-bottom:16px}
+.rows{display:grid;gap:2px}
+.row{display:grid;grid-template-columns:minmax(0,1.4fr) 54px minmax(0,1fr) 64px;gap:12px;align-items:center;padding:8px 6px;border-radius:8px;border:0;background:none;color:inherit;font:inherit;text-align:start;width:100%;cursor:pointer}
+.row:hover{background:var(--mist)}
+.row .nm{font-size:15px;line-height:1.25}
+.row .nm small{display:block;color:var(--mut);font-size:13px}
+.row .v{text-align:end;font-variant-numeric:tabular-nums;font-size:15px}
+.row .b{height:14px}
+.row.hd{cursor:default;color:var(--mut);font-size:13px;padding-block:2px}
+.row.hd:hover{background:none}
+.stage{font-size:13px;color:var(--mut);margin:14px 6px 2px}
+.tbl{overflow-x:auto;border-top:2px solid var(--ink)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:end;border-bottom:1px solid var(--line);white-space:nowrap;font-size:15px}
+th{font-weight:600;font-size:13px;color:var(--mut);cursor:pointer;user-select:none}
+th:first-child,td:first-child{text-align:start}
+tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+td.g{background:var(--good)}td.w{background:var(--warn)}td.r{background:var(--bad)}
+.chart{position:relative}
+svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--mut);font:12px Inter,system-ui,sans-serif}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.4;white-space:nowrap;transform:translate(-50%,-100%);display:none;z-index:3}
+.status{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden;width:160px}
+.prog i{display:block;height:100%;background:var(--band);width:0}
+.empty{padding:48px 0;max-width:640px}
+.empty p{margin:10px 0}
+.back td a{color:inherit}
+.tag{font-size:12px;border-radius:6px;padding:2px 6px;background:var(--bad)}
+details{border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.method li{margin-bottom:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin:8px 0 0}
+.legend span{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.hide{display:none!important}
+.copyok{font-size:14px;color:var(--mut)}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 44px 64px}.row .b{grid-column:1/-1;order:5}}
+@media(min-width:900px){.filters{position:sticky;top:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band top">
+ <div class="wrap">
+  <div class="kick"><span class="dot"></span><span id="kick">Customer relations · SLA tracker</span></div>
+  <h1 id="headline">Loading this month's CRT tickets…</h1>
+  <div class="kpis" id="kpis"></div>
+  <div class="mix"><div class="bar" id="mix"></div></div>
+  <div class="mixlab" id="mixlab"></div>
+ </div>
+</header>
+
+<div class="band filters">
+ <div class="wrap frow">
+  <div class="seg" role="group" aria-label="Team stream">
+   <button id="sCRT" aria-pressed="true">Escalations (CRT)</button>
+   <button id="sSM" aria-pressed="false">Social media</button>
+  </div>
+  <select id="fPer" aria-label="Period">
+   <option value="mtd">This month</option>
+   <option value="lm">Last month</option>
+   <option value="d7">Last 7 days</option>
+   <option value="d30">Last 30 days</option>
+   <option value="all">Everything loaded</option>
+  </select>
+  <select id="fC" aria-label="Country"></select>
+  <select id="fG" aria-label="Group"></select>
+  <select id="fCh" aria-label="Channel"></select>
+  <span id="chips"></span>
+  <span style="flex:1"></span>
+  <div class="status"><span id="stat">Loading…</span><div class="prog"><i id="pb"></i></div><button class="btn" id="reload">Reload</button></div>
+ </div>
+</div>
+
+<main>
+ <section class="band hide" id="emptyS"><div class="wrap empty" id="empty"></div></section>
+
+ <div id="body">
+ <section class="band">
+  <div class="wrap">
+   <h2 id="trendH">Daily SLA mix</h2>
+   <p class="sub" id="trendSub">Each bar is the tickets created that day, split by how long they took to resolve in business hours.</p>
+   <div class="chart" id="trendBox"><svg id="trend" height="300" role="img" aria-label="SLA mix over time"></svg><div class="tip" id="tip"></div></div>
+   <div class="legend" id="legend"></div>
+  </div>
+ </section>
+
+ <section class="band" style="background:var(--mist)">
+  <div class="wrap">
+   <h2 id="catH">Categories</h2>
+   <p class="sub">Contact reasons grouped by service stage. The bar shows the SLA mix; the number on the right is the share resolved within 24 business hours. Select a reason to filter the whole page.</p>
+   <div class="rows" id="cats"></div>
+  </div>
+ </section>
+
+ <section class="band">
+  <div class="wrap">
+   <div class="frow" style="justify-content:space-between;align-items:end">
+    <div><h2>Agents</h2><p class="sub" style="margin:0">Cumulative shares, as in the monthly SLA mail. Select a column to sort.</p></div>
+    <div class="frow"><span class="copyok" id="copyok"></span><button class="btn" id="copy">Copy table for email</button></div>
+   </div>
+   <div class="tbl" style="margin-top:14px"><table id="agents"></table></div>
+  </div>
+ </section>
+
+ <section class="band" style="background:var(--mist)">
+  <div class="wrap grid2">
+   <div><h2>Channels</h2><p class="sub">Where the ticket came in.</p><div class="rows" id="chans"></div></div>
+   <div><h2>Groups</h2><p class="sub">Freshdesk group or social media queue.</p><div class="rows" id="groups"></div></div>
+  </div>
+ </section>
+
+ <section class="band">
+  <div class="wrap">
+   <h2 id="backH">Overdue right now</h2>
+   <p class="sub" id="backSub">Open tickets already past 24 business hours, oldest first.</p>
+   <div class="tbl"><table class="back" id="back"></table></div>
+  </div>
+ </section>
+
+ <section class="band">
+  <div class="wrap">
+   <details>
+    <summary>How the SLA is measured</summary>
+    <ul class="method">
+     <li><b>Escalations (CRT)</b>: Freshdesk tickets in the CRT groups: Escalation Managers, Escalation Managers - Careem, Escalation Managers - KSA, Professionals Wellbeing, DED Cases, Bot Auto-Compensation (Poor Quality), MAF Emails Queue, SHARE Emails Queue, Critical Cases (Inhouse) and Fast Track Disputes. Source: <code>justlifebi.dm.freshdesk_ticket</code>, latest version of each ticket.</li>
+     <li><b>Business hours</b>: the clock runs from ticket creation to resolution, around the clock on working days, and stops on the weekend days and holidays below. An open ticket's clock runs to the moment of the daily refresh.</li>
+     <li><b>SLA met</b> = resolved within 24 business hours. Buckets follow the old Excel report: within 12h, 12–24h, 24–48h and over 48h for CRT; within 3h, 3–6h, 6–12h, 12–24h and over 24h for social media.</li>
+     <li><b>Social media</b>: Freshdesk tickets in the Social Media groups (same business-hour clock) plus social media chats from <code>dm.freshchat</code>, timed by Freshchat's own resolution time. Chats only reach the warehouse once resolved.</li>
+     <li>Dates are Dubai time; tickets count on the day they were created. The data refreshes every morning at 08:30 Dubai, after the warehouse's 07:00 load, so today's tickets appear tomorrow.</li>
+     <li id="calInfo"></li>
+    </ul>
+   </details>
+  </div>
+ </section>
+ </div>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (a, b) => b ? a / b : NaN;
+const fp = x => isNaN(x) ? '–' : (x * 100).toFixed(x >= .995 || x < .1 ? 1 : 0) + '%';
+const fp1 = x => isNaN(x) ? '–' : (x * 100).toFixed(1) + '%';
+const fn = x => Math.round(x).toLocaleString('en-US');
+const fh = x => isNaN(x) ? '–' : x < 10 ? x.toFixed(1) + 'h' : Math.round(x) + 'h';
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addD = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const DN = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fdate = s => { const d = parseD(s); return d.getDate() + ' ' + MON[d.getMonth()]; };
+const store = { get(k, d) { try { const v = localStorage.getItem('crtsla.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem('crtsla.' + k, JSON.stringify(v)); } catch (e) {} } };
+
+const STREAMS = {
+  CRT: { name: 'escalation', edges: [12, 24, 48], labels: ['Within 12h', '12–24h', '24–48h', 'Over 48h'], cols: ['--m1', '--m2', '--b1', '--b2'], cum: ['12h SLA', '24h SLA'] },
+  SM:  { name: 'social media', edges: [3, 6, 12, 24], labels: ['Within 3h', '3–6h', '6–12h', '12–24h', 'Over 24h'], cols: ['--m1', '--m2', '--m3', '--m4', '--b2'], cum: ['3h SLA', '6h SLA', '12h SLA', '24h SLA'] }
+};
+const TARGET = 24;
+const OPEN_COLS = ['--op', '--od'];
+const OPEN_LABELS = ['Open, within 24h', 'Open, overdue'];
+
+let state = { s: 'CRT', per: 'mtd', c: '', g: '', ch: '', r: '', sort: { k: 'n', d: -1 } };
+state = Object.assign(state, store.get('ui', {}), { r: '' });
+let DATA = [], META = null, MAXDAY = null, TODAY = new Date();
+
+// ---------- bucket logic ----------
+function bucket(t, S) {
+  if (!t.t1) return S.labels.length + (t.h > TARGET ? 1 : 0);
+  let i = 0; while (i < S.edges.length && t.h > S.edges[i]) i++;
+  return i;
+}
+function summarize(list, S) {
+  const k = S.labels.length + 2, cnt = new Array(k).fill(0);
+  let met = 0, hs = 0, hn = 0; const hres = [];
+  for (const t of list) {
+    cnt[t._b]++;
+    if (t.t1 && t.h <= TARGET) met++;
+    if (t.t1) { hs += t.h; hn++; hres.push(t.h); }
+  }
+  hres.sort((a, b) => a - b);
+  const med = hres.length ? hres[Math.floor(hres.length / 2)] : NaN;
+  const breach = list.filter(t => t.h > TARGET).length;
+  return { n: list.length, cnt, met, rate: pct(met, list.length), avg: hn ? hs / hn : NaN, med, breach, overdue: cnt[k - 1], open: cnt[k - 2] + cnt[k - 1] };
+}
+const colsOf = S => S.cols.concat(OPEN_COLS);
+const labsOf = S => S.labels.concat(OPEN_LABELS);
+function mixBar(sm, S) {
+  if (!sm.n) return '';
+  const cs = colsOf(S), ls = labsOf(S);
+  return sm.cnt.map((c, i) => c ? `<i style="width:${(c / sm.n * 100).toFixed(3)}%;background:var(${cs[i]})" title="${esc(ls[i])}: ${c}"></i>` : '').join('');
+}
+
+// ---------- filtering ----------
+function periodRange(per) {
+  const end = MAXDAY ? parseD(MAXDAY) : TODAY;
+  const today = TODAY;
+  if (per === 'mtd') { const s = new Date(today.getFullYear(), today.getMonth(), 1); return [s, today]; }
+  if (per === 'lm') { const s = new Date(today.getFullYear(), today.getMonth() - 1, 1); return [s, new Date(today.getFullYear(), today.getMonth(), 0)]; }
+  if (per === 'd7') return [addD(end, -6), end];
+  if (per === 'd30') return [addD(end, -29), end];
+  return [new Date(2000, 0, 1), today];
+}
+function prevRange(per) {
+  const [a, b] = periodRange(per);
+  if (per === 'all') return null;
+  if (per === 'mtd') { const s = new Date(a.getFullYear(), a.getMonth() - 1, 1); const days = Math.round((b - a) / 864e5); return [s, addD(s, days)]; }
+  if (per === 'lm') return [new Date(a.getFullYear(), a.getMonth() - 1, 1), addD(a, -1)];
+  const days = Math.round((b - a) / 864e5) + 1; return [addD(a, -days), addD(a, -1)];
+}
+function pick(range, skip) {
+  const [a, b] = range.map(ymd);
+  return DATA.filter(t => t.s === state.s && t.d >= a && t.d <= b &&
+    (skip === 'c' || !state.c || t.c === state.c) && (skip === 'g' || !state.g || t.g === state.g) &&
+    (skip === 'ch' || !state.ch || t.ch === state.ch) && (skip === 'r' || !state.r || t.rk === state.r));
+}
+
+// ---------- render ----------
+function groupBy(list, key) { const m = new Map(); for (const t of list) { const k = key(t); if (!m.has(k)) m.set(k, []); m.get(k).push(t); } return m; }
+
+function render() {
+  store.set('ui', { s: state.s, per: state.per, c: state.c, g: state.g, ch: state.ch });
+  const S = STREAMS[state.s];
+  $('sCRT').setAttribute('aria-pressed', state.s === 'CRT'); $('sSM').setAttribute('aria-pressed', state.s === 'SM');
+  $('fPer').value = state.per;
+  const range = periodRange(state.per), list = pick(range);
+  fillSelect('fC', 'All countries', pick(range, 'c'), t => t.c, state.c);
+  fillSelect('fG', 'All groups', pick(range, 'g'), t => t.g, state.g);
+  fillSelect('fCh', 'All channels', pick(range, 'ch'), t => t.ch, state.ch);
+  $('chips').innerHTML = state.r ? `<span class="chip">${esc(state.r.split('|').filter(Boolean).pop())}<button id="clrR" aria-label="Clear reason filter">×</button></span>` : '';
+  if ($('clrR')) $('clrR').onclick = () => { state.r = ''; render(); };
+
+  const sm = summarize(list, S);
+  const pr = prevRange(state.per), prev = pr ? summarize(pick(pr), S) : null;
+  const perName = { mtd: 'this month', lm: 'last month', d7: 'in the last 7 days', d30: 'in the last 30 days', all: 'across everything loaded' }[state.per];
+  const endShown = MAXDAY && range[1] > parseD(MAXDAY) ? parseD(MAXDAY) : range[1];
+  $('kick').textContent = (state.s === 'CRT' ? 'Escalations (CRT)' : 'Social media') + ' · ' + fdate(ymd(range[0])) + ' to ' + fdate(ymd(endShown));
+  $('headline').textContent = sm.n ? `${fp(sm.rate)} of ${S.name} tickets were resolved within 24 business hours ${perName}` : `No ${S.name} tickets ${perName} for these filters`;
+  const d = (a, b, inv, f) => (prev && prev.n && !isNaN(a) && !isNaN(b)) ? (() => { const x = a - b; const good = inv ? x < 0 : x > 0; return `<div class="chg">${x === 0 ? 'Same as' : (x > 0 ? '▲ ' : '▼ ') + f(Math.abs(x)) + (good ? ' better than' : ' worse than')} the period before</div>`; })() : '<div class="chg">&nbsp;</div>';
+  const k = [
+    [fp(sm.rate), 'Resolved within 24 business hours', d(sm.rate, prev?.rate, false, x => (x * 100).toFixed(1) + ' pts')],
+    [fn(sm.n), state.s === 'CRT' ? 'Tickets created' : 'Tickets and chats', prev && prev.n ? `<div class="chg">${fn(prev.n)} the period before</div>` : '<div class="chg">&nbsp;</div>'],
+    [fn(sm.breach), 'Past 24 business hours, resolved or open', d(pct(sm.breach, sm.n), pct(prev?.breach, prev?.n), true, x => (x * 100).toFixed(1) + ' pts share')],
+    [fn(sm.overdue), 'Still open and overdue', `<div class="chg">${fn(sm.open)} open in total</div>`],
+    [fh(sm.med), 'Median business hours to resolve', d(sm.med, prev?.med, true, fh)]
+  ];
+  $('kpis').innerHTML = k.map(([v, l, c]) => `<div class="kpi"><div class="num">${v}</div><div class="lab">${l}</div>${c}</div>`).join('');
+  $('mix').innerHTML = mixBar(sm, S);
+  const ls = labsOf(S), cs = colsOf(S);
+  $('mixlab').innerHTML = sm.cnt.map((c, i) => c ? `<span><i class="sw" style="background:var(${cs[i]});outline:1px solid var(--bandink)"></i>${esc(ls[i])} <b>${fp(c / sm.n)}</b></span>` : '').join('');
+  $('legend').innerHTML = ls.map((l, i) => `<span><i class="sw" style="background:var(${cs[i]})"></i>${esc(l)}</span>`).join('') + '<span><svg width="22" height="10"><line x1="0" x2="22" y1="5" y2="5" stroke="var(--ink)" stroke-width="2"/></svg>Within 24h</span>';
+
+  drawTrend(list, S, range);
+  renderCats(list, S);
+  renderAgents(list, S);
+  renderRows('chans', groupBy(list, t => t.ch || 'Unknown'), S);
+  renderRows('groups', groupBy(list, t => t.g || 'Unknown'), S);
+  renderBack(list);
+}
+
+function fillSelect(id, all, list, key, cur) {
+  const m = groupBy(list, key), opts = [...m.entries()].filter(([k]) => k).sort((a, b) => b[1].length - a[1].length);
+  $(id).innerHTML = `<option value="">${all}</option>` + opts.map(([k, v]) => `<option value="${esc(k)}">${esc(k)} (${v.length})</option>`).join('');
+  $(id).value = cur;
+  if ($(id).value !== cur) { $(id).value = ''; }
+}
+
+// trend chart
+let trendArgs = null;
+function drawTrend(list, S, range) {
+  trendArgs = [list, S, range];
+  const svg = $('trend'), W = svg.clientWidth || 800, H = 300, m = { l: 36, r: 8, t: 10, b: 26 };
+  let a = range[0], b = range[1];
+  if (MAXDAY && ymd(b) > MAXDAY) b = parseD(MAXDAY);
+  if (list.length) { const mn = list.reduce((x, t) => t.d < x ? t.d : x, '9999'); if (ymd(a) < mn) a = parseD(mn); }
+  const days = Math.max(1, Math.round((b - a) / 864e5) + 1), weekly = days > 45;
+  $('trendH').textContent = weekly ? 'Weekly SLA mix' : 'Daily SLA mix';
+  $('trendSub').textContent = `Each bar is the tickets created that ${weekly ? 'week (Monday start)' : 'day'}, split by business hours to resolve. Bar height is volume; the line is the share resolved within 24 business hours.`;
+  const keyOf = t => { if (!weekly) return t.d; const x = parseD(t.d); return ymd(addD(x, -((x.getDay() + 6) % 7))); };
+  const slots = []; for (let x = new Date(a); x <= b; x = addD(x, weekly ? 7 : 1)) { const k = weekly ? ymd(addD(x, -((x.getDay() + 6) % 7))) : ymd(x); if (!slots.includes(k)) slots.push(k); }
+  const g = groupBy(list, keyOf), sums = slots.map(k => summarize(g.get(k) || [], S));
+  const max = Math.max(1, ...sums.map(s => s.n));
+  const step = Math.pow(10, Math.floor(Math.log10(max))), nice = Math.ceil(max / step) * step;
+  const iw = W - m.l - m.r, ih = H - m.t - m.b, bw = iw / slots.length, gap = Math.min(4, bw * .25);
+  const y = v => m.t + ih - v / nice * ih, cs = colsOf(S);
+  let out = '';
+  for (let i = 0; i <= 4; i++) { const v = nice * i / 4, yy = y(v); out += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${m.l - 6}" y="${yy + 4}" text-anchor="end">${fn(v)}</text>`; }
+  sums.forEach((s, i) => {
+    let acc = 0; const x = m.l + i * bw + gap / 2, w = Math.max(1, bw - gap);
+    s.cnt.forEach((c, j) => { if (!c) return; const y0 = y(acc), y1 = y(acc + c); out += `<rect x="${x}" y="${y1 + (acc ? 1 : 0)}" width="${w}" height="${Math.max(0, y0 - y1 - (acc ? 1 : 0))}" fill="var(${cs[j]})" rx="${acc + c === s.n ? 2 : 0}"/>`; acc += c; });
+  });
+  const ly = r => m.t + (1 - r) * ih;
+  const pts = sums.map((s, i) => s.n ? [m.l + i * bw + bw / 2, ly(s.rate)] : null);
+  let dpath = '', on = false; pts.forEach(p => { if (!p) { on = false; return; } dpath += (on ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); on = true; });
+  out += `<path d="${dpath}" fill="none" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round"/><path d="${dpath}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+  out += `<text x="${W - m.r}" y="${m.t + 10}" text-anchor="end">line: % within 24h (top = 100%)</text>`;
+  const every = Math.ceil(slots.length / Math.max(2, Math.floor(iw / 64)));
+  slots.forEach((k, i) => { if (i % every) return; out += `<text x="${m.l + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${fdate(k)}</text>`; });
+  out += `<rect id="hov" x="0" y="${m.t}" width="0" height="${ih}" fill="var(--ink)" opacity=".06"/>`;
+  out += `<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" id="hit"/>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = out;
+  const tip = $('tip'), hov = svg.querySelector('#hov'), ls = labsOf(S);
+  const show = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width, i = Math.floor((px - m.l) / bw);
+    if (i < 0 || i >= slots.length) { tip.style.display = 'none'; hov.setAttribute('width', 0); return; }
+    const s = sums[i];
+    hov.setAttribute('x', m.l + i * bw); hov.setAttribute('width', bw);
+    tip.innerHTML = `<b>${weekly ? 'Week of ' : ''}${fdate(slots[i])}</b> · ${fn(s.n)} tickets · ${fp(s.rate)} within 24h<br>` + s.cnt.map((c, j) => c ? `${esc(ls[j])}: ${c}` : '').filter(Boolean).join('<br>');
+    tip.style.display = 'block';
+    const tx = Math.min(Math.max((m.l + i * bw + bw / 2) * r.width / W, 90), r.width - 90);
+    tip.style.left = tx + 'px'; tip.style.top = (y(s.n) * r.height / H - 8) + 'px';
+  };
+  const hit = svg.querySelector('#hit');
+  hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show);
+  hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; hov.setAttribute('width', 0); });
+}
+new ResizeObserver(() => trendArgs && drawTrend(...trendArgs)).observe($('trendBox'));
+
+function renderCats(list, S) {
+  const byStage = groupBy(list, t => t.st || 'Not tagged');
+  const stages = [...byStage.entries()].sort((a, b) => b[1].length - a[1].length);
+  let html = `<div class="row hd"><span>Reason</span><span class="v">Tickets</span><span class="b">SLA mix</span><span class="v">Within 24h</span></div>`;
+  for (const [st, items] of stages) {
+    const ss = summarize(items, S);
+    html += `<div class="stage">${esc(st)} · ${fn(ss.n)} tickets · ${fp(ss.rate)} within 24h</div>`;
+    const reasons = [...groupBy(items, t => t.r || 'No reason set').entries()].sort((a, b) => b[1].length - a[1].length);
+    const top = reasons.slice(0, 12), rest = reasons.slice(12).flatMap(x => x[1]);
+    if (rest.length) top.push(['Other reasons', rest]);
+    for (const [r, its] of top) {
+      const s = summarize(its, S), key = r === 'Other reasons' ? '' : its[0].rk;
+      const types = [...new Set(its.map(t => t.ty).filter(Boolean))].join(', ');
+      html += `<button class="row" ${key ? `data-r="${esc(key)}"` : 'disabled'} title="${key ? 'Filter the page to this reason' : ''}"><span class="nm">${esc(r)}${types ? `<small>${esc(types)}</small>` : ''}</span><span class="v">${fn(s.n)}</span><span class="b"><span class="bar">${mixBar(s, S)}</span></span><span class="v">${fp(s.rate)}</span></button>`;
+    }
+  }
+  $('cats').innerHTML = list.length ? html : '<p class="sub">No tickets for these filters.</p>';
+  $('cats').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { state.r = state.r === b.dataset.r ? '' : b.dataset.r; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+}
+
+function renderRows(id, map, S) {
+  const rows = [...map.entries()].sort((a, b) => b[1].length - a[1].length);
+  $(id).innerHTML = `<div class="row hd"><span>Name</span><span class="v">Tickets</span><span class="b">SLA mix</span><span class="v">Within 24h</span></div>` +
+    rows.map(([k, its]) => { const s = summarize(its, S); return `<div class="row" style="cursor:default"><span class="nm">${esc(k)}</span><span class="v">${fn(s.n)}</span><span class="b"><span class="bar">${mixBar(s, S)}</span></span><span class="v">${fp(s.rate)}</span></div>`; }).join('');
+}
+
+function agentStats(name, its, S) {
+  const s = summarize(its, S), n = s.n, L = S.labels.length;
+  const res = s.cnt.slice(0, L); let acc = 0; const cum = S.cum.map((_, i) => { acc += res[i]; return pct(acc, n); });
+  const tail = res.slice(S.cum.length).map(c => pct(c, n));
+  return { name, n, cum, tail, open: pct(s.open, n), avg: s.avg, rate: s.rate };
+}
+function renderAgents(list, S) {
+  const tailL = S.labels.slice(S.cum.length);
+  const heads = [['name', 'Agent'], ['n', 'Tickets'], ...S.cum.map((c, i) => ['c' + i, c]), ...tailL.map((t, i) => ['t' + i, t]), ['open', 'Open'], ['avg', 'Avg hours']];
+  const val = (r, k) => k === 'name' ? r.name : k === 'n' ? r.n : k[0] === 'c' ? r.cum[+k.slice(1)] : k[0] === 't' ? r.tail[+k.slice(1)] : r[k];
+  const agentRows = [...groupBy(list, t => t.a).entries()].map(([a, its]) => agentStats(a, its, S));
+  const { k, d } = state.sort;
+  agentRows.sort((x, y) => { const a = val(x, k), b = val(y, k); return (typeof a === 'string' ? a.localeCompare(b) : ((isNaN(a) ? -1 : a) - (isNaN(b) ? -1 : b))) * d; });
+  const tot = agentStats('Total', list, S);
+  const cls = (v, i) => { if (isNaN(v)) return ''; const hi = S.cum.length - 1 === i; const g = hi ? .8 : .6, w = hi ? .6 : .4; return v >= g ? 'g' : v >= w ? 'w' : 'r'; };
+  const row = (r, t) => `<tr${t ? ' class="tot"' : ''}><td>${esc(r.name)}</td><td>${fn(r.n)}</td>${r.cum.map((v, i) => `<td class="${cls(v, i)}">${fp1(v)}</td>`).join('')}${r.tail.map(v => `<td>${fp1(v)}</td>`).join('')}<td>${fp1(r.open)}</td><td>${fh(r.avg)}</td></tr>`;
+  $('agents').innerHTML = `<thead><tr>${heads.map(([key, h]) => `<th data-k="${key}" aria-sort="${state.sort.k === key ? (d > 0 ? 'ascending' : 'descending') : 'none'}">${esc(h)}${state.sort.k === key ? (d > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>${agentRows.map(r => row(r)).join('')}${row(tot, true)}</tbody>`;
+  $('agents').querySelectorAll('th').forEach(th => th.onclick = () => { const kk = th.dataset.k; state.sort = { k: kk, d: state.sort.k === kk ? -state.sort.d : (kk === 'name' ? 1 : -1) }; renderAgents(list, S); });
+  $('copy').onclick = async () => {
+    const lines = [heads.map(h => h[1]).join('\t'), ...[...agentRows, tot].map(r => [r.name, r.n, ...r.cum.map(fp1), ...r.tail.map(fp1), fp1(r.open), fh(r.avg)].join('\t'))];
+    try { await navigator.clipboard.writeText(lines.join('\n')); $('copyok').textContent = 'Copied. Paste into Excel or the mail.'; } catch (e) { $('copyok').textContent = 'Copy was blocked by the browser.'; }
+  };
+}
+
+function renderBack(list) {
+  const od = list.filter(t => !t.t1 && t.h > TARGET).sort((a, b) => b.h - a.h);
+  $('backH').textContent = od.length ? `${fn(od.length)} overdue right now` : 'Nothing overdue right now';
+  $('backSub').textContent = od.length ? 'Open tickets already past 24 business hours, oldest first. Ages are as of the last daily refresh.' : 'Every open ticket in this view is still within 24 business hours.';
+  const top = od.slice(0, 60);
+  $('back').innerHTML = od.length ? `<thead><tr><th>Ticket</th><th>Business hours open</th><th>Agent</th><th>Group</th><th>Reason</th><th>Created</th></tr></thead><tbody>` +
+    top.map(t => `<tr><td>${t.src === 'T' ? `<a href="https://justmop.freshdesk.com/a/tickets/${encodeURIComponent(t.id)}" target="_blank" rel="noopener">#${esc(t.id)}</a>` : esc(t.id)}</td><td>${fh(t.h)}${t.h > 48 ? ' <span class="tag">over 48h</span>' : ''}</td><td>${esc(t.a)}</td><td>${esc(t.g)}</td><td>${esc(t.r || '–')}</td><td>${fdate(t.d)}</td></tr>`).join('') +
+    (od.length > top.length ? `<tr><td colspan="6">and ${fn(od.length - top.length)} more</td></tr>` : '') + '</tbody>' : '';
+}
+
+// ---------- data loading: data/tickets.json is written daily by the GitHub Action ----------
+function prep(rows) {
+  rows.forEach(t => { t.h = t.h == null ? 0 : +t.h; t.d = t.t0.slice(0, 10); t.rk = [t.st || '', t.r || ''].join('|'); t.c = t.c || 'Not set'; });
+  MAXDAY = rows.reduce((x, t) => t.d > x ? t.d : x, '');
+  for (const t of rows) t._b = bucket(t, STREAMS[t.s] || STREAMS.CRT);
+  return rows;
+}
+async function load() {
+  $('stat').textContent = 'Loading…'; $('pb').style.width = '30%';
+  try {
+    const res = await fetch('data/tickets.json?v=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    META = await res.json();
+    const f = META.fields;
+    DATA = prep(META.rows.map(r => { const o = {}; f.forEach((k, i) => o[k] = r[i]); return o; }));
+    TODAY = META.to ? parseD(META.to) : new Date();
+    $('calInfo').innerHTML = `<b>Weekend days</b>: ${META.weekend_days.map(n => DN[n - 1]).join(', ')}. <b>Holidays</b>: ${META.holidays.map(fdate).join(', ')}. These are set in <code>config.json</code> in the repository.`;
+    $('pb').style.width = '100%';
+    const at = META.generated_at ? new Date(META.generated_at) : null;
+    $('stat').textContent = `${fn(DATA.length)} tickets · data to ${MAXDAY ? fdate(MAXDAY) : '–'} · refreshed ${at ? at.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–'}`;
+    showBody(true); render();
+  } catch (e) {
+    showEmpty('The data file is not there yet', 'This page reads data/tickets.json, which the daily GitHub Action writes from BigQuery. It could not be loaded (' + (e.message || e) + '). Check the latest run under the repository\'s Actions tab.');
+  }
+}
+function showBody(on) { $('body').classList.toggle('hide', !on); $('emptyS').classList.toggle('hide', on); }
+function showEmpty(h, p) {
+  showBody(false); $('pb').style.width = '0';
+  $('headline').textContent = h; $('kpis').innerHTML = ''; $('mix').innerHTML = ''; $('mixlab').innerHTML = '';
+  $('stat').textContent = 'Not loaded';
+  $('empty').innerHTML = `<h2>${esc(h)}</h2><p>${esc(p)}</p><button class="btn pri" id="retry">Try again</button>`;
+  $('retry').onclick = load;
+}
+
+// ---------- controls ----------
+$('sCRT').onclick = () => { state.s = 'CRT'; state.r = ''; state.g = ''; render(); };
+$('sSM').onclick = () => { state.s = 'SM'; state.r = ''; state.g = ''; render(); };
+$('fPer').onchange = e => { state.per = e.target.value; render(); };
+$('fC').onchange = e => { state.c = e.target.value; render(); };
+$('fG').onchange = e => { state.g = e.target.value; render(); };
+$('fCh').onchange = e => { state.ch = e.target.value; render(); };
+$('reload').onclick = load;
+
+load();
+}
+</script>
+</body>
+</html>
