@@ -50,8 +50,8 @@ jobs:
           path: site
 
   deploy:
-    # Nothing is published until the repository variable DEPLOY_PAGES is set to "true".
-    if: vars.DEPLOY_PAGES == 'true' && needs.build.outputs.ready == 'true'
+    # Publishes to GitHub Pages (public link). Set repository variable DEPLOY_PAGES to "false" to stop publishing.
+    if: vars.DEPLOY_PAGES != 'false' && needs.build.outputs.ready == 'true'
     needs: build
     runs-on: ubuntu-latest
     environment:
