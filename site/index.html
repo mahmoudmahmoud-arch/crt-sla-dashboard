@@ -153,6 +153,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
     <div class="frow"><span class="copyok" id="copyok"></span><button class="btn" id="copy">Copy table for email</button></div>
    </div>
    <div class="tbl" style="margin-top:14px"><table id="agents"></table></div>
+   <p class="sub" id="agentNote" style="margin:8px 0 0"></p>
   </div>
  </section>
 
@@ -213,6 +214,7 @@ const STREAMS = {
   SM:  { name: 'social media', edges: [3, 6, 12, 24], labels: ['Within 3h', '3–6h', '6–12h', '12–24h', 'Over 24h'], cols: ['--m1', '--m2', '--m3', '--m4', '--b2'], cum: ['3h SLA', '6h SLA', '12h SLA', '24h SLA'] }
 };
 const TARGET = 24;
+const MIN_AGENT_TICKETS = 5; // agents below this many tickets are left out of the agent table (still in the total)
 const OPEN_COLS = ['--op', '--od'];
 const OPEN_LABELS = ['Open, within 24h', 'Open, overdue'];
 
@@ -408,13 +410,15 @@ function renderAgents(list, S) {
   const tailL = S.labels.slice(S.cum.length);
   const heads = [['name', 'Agent'], ['n', 'Tickets'], ...S.cum.map((c, i) => ['c' + i, c]), ...tailL.map((t, i) => ['t' + i, t]), ['open', 'Open'], ['avg', 'Avg hours']];
   const val = (r, k) => k === 'name' ? r.name : k === 'n' ? r.n : k[0] === 'c' ? r.cum[+k.slice(1)] : k[0] === 't' ? r.tail[+k.slice(1)] : r[k];
-  const agentRows = [...groupBy(list, t => t.a).entries()].map(([a, its]) => agentStats(a, its, S));
+  const allAgents = [...groupBy(list, t => t.a).entries()].map(([a, its]) => agentStats(a, its, S));
+  const agentRows = allAgents.filter(r => r.n >= MIN_AGENT_TICKETS), hidden = allAgents.length - agentRows.length;
   const { k, d } = state.sort;
   agentRows.sort((x, y) => { const a = val(x, k), b = val(y, k); return (typeof a === 'string' ? a.localeCompare(b) : ((isNaN(a) ? -1 : a) - (isNaN(b) ? -1 : b))) * d; });
   const tot = agentStats('Total', list, S);
   const cls = (v, i) => { if (isNaN(v)) return ''; const hi = S.cum.length - 1 === i; const g = hi ? .8 : .6, w = hi ? .6 : .4; return v >= g ? 'g' : v >= w ? 'w' : 'r'; };
   const row = (r, t) => `<tr${t ? ' class="tot"' : ''}><td>${esc(r.name)}</td><td>${fn(r.n)}</td>${r.cum.map((v, i) => `<td class="${cls(v, i)}">${fp1(v)}</td>`).join('')}${r.tail.map(v => `<td>${fp1(v)}</td>`).join('')}<td>${fp1(r.open)}</td><td>${fh(r.avg)}</td></tr>`;
   $('agents').innerHTML = `<thead><tr>${heads.map(([key, h]) => `<th data-k="${key}" aria-sort="${state.sort.k === key ? (d > 0 ? 'ascending' : 'descending') : 'none'}">${esc(h)}${state.sort.k === key ? (d > 0 ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>${agentRows.map(r => row(r)).join('')}${row(tot, true)}</tbody>`;
+  $('agentNote').textContent = hidden ? `${hidden} agent${hidden > 1 ? 's' : ''} with fewer than ${MIN_AGENT_TICKETS} tickets in this view ${hidden > 1 ? 'are' : 'is'} hidden; the total still counts their tickets.` : '';
   $('agents').querySelectorAll('th').forEach(th => th.onclick = () => { const kk = th.dataset.k; state.sort = { k: kk, d: state.sort.k === kk ? -state.sort.d : (kk === 'name' ? 1 : -1) }; renderAgents(list, S); });
   $('copy').onclick = async () => {
     const lines = [heads.map(h => h[1]).join('\t'), ...[...agentRows, tot].map(r => [r.name, r.n, ...r.cum.map(fp1), ...r.tail.map(fp1), fp1(r.open), fh(r.avg)].join('\t'))];
